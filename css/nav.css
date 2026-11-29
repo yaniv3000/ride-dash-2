@@ -1,0 +1,97 @@
+/* Navigate page: a full-screen map with a few large things floating on it. */
+.navpage { overflow: hidden; height: 100vh; height: 100dvh; overscroll-behavior: none; }
+#navmap { position: fixed; inset: 0; background: var(--surface-2); }
+
+.card {
+  position: fixed;
+  z-index: 5;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.navpage { --left: max(10px, env(safe-area-inset-left, 0px)); --right: max(10px, env(safe-area-inset-right, 0px)); --top: max(10px, env(safe-area-inset-top, 0px)); --bottom: max(10px, env(safe-area-inset-bottom, 0px)); --rail: 108px; }
+
+/* Next turn */
+.turn { top: var(--top); left: var(--left); right: calc(var(--right) + var(--rail) + 8px); max-width: 560px; display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
+.turn svg { flex: none; width: 62px; height: 62px; fill: none; stroke: var(--ink); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+.turn b { display: block; font-size: 2.5rem; line-height: 1; }
+.turn span { display: block; font-size: 1.1rem; font-weight: 700; line-height: 1.25; }
+
+/* Destination search */
+.search { top: var(--top); left: var(--left); right: calc(var(--right) + var(--rail) + 8px); max-width: 480px; max-height: calc(100dvh - var(--top) - var(--bottom) - 84px); display: flex; flex-direction: column; padding: 8px; }
+.search form { display: flex; gap: 6px; }
+.search input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-family: inherit; font-size: 17px; }
+.search input:disabled, .search .btn:disabled { opacity: 0.45; }
+.lock-note { margin: 6px 4px 0; font-size: 0.82rem; font-weight: 700; color: var(--warn); }
+#results { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+#results:not(:empty) { margin-top: 6px; }
+#results.locked { opacity: 0.4; pointer-events: none; }
+#results button { display: block; width: 100%; min-height: 48px; padding: 7px 8px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; }
+#results strong { display: block; }
+#results span { display: block; font-size: 0.8rem; color: var(--muted); }
+
+/* Route preview */
+.preview { left: var(--left); bottom: var(--bottom); width: min(430px, calc(100vw - var(--left) - var(--right))); z-index: 7; padding: 12px 14px; }
+.preview h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.preview p { margin: 2px 0 0; font-weight: 700; }
+.preview .small { font-weight: 400; font-size: 0.78rem; color: var(--muted); }
+.row { display: flex; gap: 8px; margin-top: 10px; }
+.row .btn { flex: 1; min-height: 48px; font-size: 1.05rem; }
+body[data-phase="preview"] .speed { display: none; }
+
+/* Buttons down the right side */
+.rail { position: fixed; z-index: 6; top: var(--top); right: var(--right); width: var(--rail); display: flex; flex-direction: column; gap: 7px; }
+.rail .btn { min-height: 44px; padding: 5px 4px; font-size: 0.82rem; text-align: center; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3); }
+.rail .btn:not(.primary) { background: color-mix(in srgb, var(--bg) 90%, transparent); }
+#recordBtn:disabled { opacity: 1; color: var(--bad); }
+#voiceBtn[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+
+/* Speed and trip */
+.speed { left: var(--left); bottom: var(--bottom); width: 88px; height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.speed b { font-size: 2.7rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.speed span { font-size: 0.74rem; font-weight: 800; color: var(--muted); }
+.tripbar { left: calc(var(--left) + 96px); bottom: var(--bottom); display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 16px; min-height: 76px; }
+.tripbar b { display: block; font-size: 1.25rem; white-space: nowrap; }
+.tripbar span { display: block; font-size: 0.95rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+.note { position: fixed; z-index: 8; left: 50%; bottom: calc(var(--bottom) + 88px); transform: translateX(-50%); width: max-content; max-width: min(520px, calc(100vw - 24px)); margin: 0; padding: 10px 15px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 0.9rem; }
+
+/* Map markers and credit */
+.rider-mark { width: 52px; height: 52px; }
+.rider-mark svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6)); }
+.rider-mark circle { fill: #fff; }
+.rider-mark path { fill: #1468d8; }
+.dest-mark { width: 34px; height: 44px; }
+.dest-mark svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
+.dest-mark path { fill: #d92c1f; stroke: #fff; stroke-width: 2; }
+.dest-mark circle { fill: #fff; }
+.maplibregl-ctrl-attrib { font-size: 10px; color: #222; }
+/* Narrow sideways screens: keep the map credit above the trip bar. */
+@media (orientation: landscape) and (max-width: 760px) {
+  body[data-phase="riding"] .maplibregl-ctrl-bottom-right, body[data-phase="arrived"] .maplibregl-ctrl-bottom-right { bottom: calc(var(--bottom) + 84px); }
+}
+
+/* Upright phone */
+@media (orientation: portrait) and (max-width: 700px) {
+  .navpage { --rail: 92px; }
+  .turn, .search { right: var(--right); max-width: none; }
+  .search { max-height: 55dvh; }
+  .rail { top: auto; bottom: calc(var(--bottom) + 92px); }
+  .rail .btn { font-size: 0.74rem; }
+  .tripbar { right: var(--right); justify-content: space-between; gap: 8px; }
+  .preview ~ .rail { bottom: calc(var(--bottom) + 200px); }
+  .tripbar b { font-size: 1.05rem; }
+  .tripbar span { font-size: 0.82rem; }
+}
+/* Sideways phone: six buttons have to fit the height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rail { gap: 5px; }
+  .rail .btn { min-height: 40px; }
+  .turn { padding: 6px 12px; }
+  .turn svg { width: 48px; height: 48px; }
+  .turn b { font-size: 2rem; }
+  .turn span { font-size: 0.98rem; }
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src 'self' https://unpkg.com https://tiles.openfreemap.org https://photon.komoot.io https://valhalla1.openstreetmap.de; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Navigate 2.0</title>
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ride Dash 2.0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha256-qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=" crossorigin="">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/nav.css">
+</head>
+<body class="navpage" data-phase="search">
+<div id="navmap" aria-label="Navigation map"></div>
+
+<section class="turn card" id="turn" hidden aria-live="polite">
+  <svg id="turnIcon" viewBox="0 0 48 48" aria-hidden="true"></svg>
+  <div><b class="digits" id="turnDistance"></b><span id="turnText"></span></div>
+</section>
+
+<section class="search card" id="search">
+  <form id="searchForm" role="search">
+    <input type="search" id="query" placeholder="Where to?" aria-label="Destination" autocomplete="off" enterkeyhint="search">
+    <button type="submit" class="btn primary" id="searchBtn">Search</button>
+  </form>
+  <p class="lock-note" id="lockNote" hidden>Stop to change the destination.</p>
+  <ul id="results"></ul>
+</section>
+
+<section class="preview card" id="preview" hidden>
+  <h2 id="previewName"></h2>
+  <p id="previewInfo"></p>
+  <p class="small" id="previewNote"></p>
+  <div class="row">
+    <button type="button" class="btn" id="cancelBtn">Cancel</button>
+    <button type="button" class="btn primary" id="goBtn">Go</button>
+  </div>
+</section>
+
+<nav class="rail" aria-label="Pages and map controls">
+  <a class="btn" href="./">Speedometer</a>
+  <a class="btn" href="map.html">Ride map</a>
+  <button type="button" class="btn" id="recordBtn">Record ride</button>
+  <button type="button" class="btn" id="voiceBtn" aria-pressed="true">Voice on</button>
+  <button type="button" class="btn" id="overviewBtn" hidden>Whole route</button>
+  <button type="button" class="btn primary" id="centerBtn" hidden>Re-center</button>
+</nav>
+
+<div class="speed card"><b class="digits" id="speed">--</b><span>mph</span></div>
+
+<section class="tripbar card" id="tripbar" hidden>
+  <div><b id="tripArrive"></b><span id="tripRest"></span></div>
+  <button type="button" class="btn danger" id="endBtn">End route</button>
+</section>
+
+<p class="note" id="note" role="status" hidden></p>
+<noscript><p style="padding:16px">Navigation needs JavaScript.</p></noscript>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js" integrity="sha256-RamwepGJzlYFTGIKlHzPQeKR5YyV6bYVM7dAqqZe5cs=" crossorigin=""></script>
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/track.js"></script>
+<script src="js/recorder.js"></script>
+<script src="js/route.js"></script>
+<script src="js/nav.js"></script>
+</body>
+</html>

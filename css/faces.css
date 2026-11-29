@@ -1,0 +1,271 @@
+/* Looks for each speedometer face: the dial and the rest of the dashboard.
+   Classic is styled in dash.css. */
+
+.col-center { -webkit-user-select: none; user-select: none; }
+.speed-area { touch-action: pan-y; cursor: grab; }
+@media (orientation: landscape) { .speed-area { touch-action: none; } }
+#speedDial { overflow: hidden; }
+#speedDial.slide-left { animation: face-left 0.28s ease-out; }
+#speedDial.slide-right { animation: face-right 0.28s ease-out; }
+@keyframes face-left { from { transform: translateX(45%) scale(0.86); opacity: 0; } }
+@keyframes face-right { from { transform: translateX(-45%) scale(0.86); opacity: 0; } }
+
+/* Name and page dots, shown for a moment after a swipe. */
+.face-name { position: absolute; left: 50%; top: 4px; z-index: 6; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 14px 7px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 0.82rem; font-weight: 800; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.35s; }
+.face-name.show { opacity: 1; }
+.face-dots { display: flex; gap: 5px; }
+.face-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.45; }
+.face-dots i.on { background: var(--accent); opacity: 1; }
+
+/* Shared dial text for the new faces. */
+.f-num { text-anchor: middle; dominant-baseline: central; font-size: 27px; font-weight: 700; fill: var(--ink); }
+.f-tick { stroke: var(--muted); stroke-width: 1.4; }
+.f-tick.mid { stroke-width: 2.2; }
+.f-tick.major { stroke: var(--ink); stroke-width: 4; }
+:root[data-face]:not([data-face="classic"]) #speed { font-size: 60px; }
+:root[data-face]:not([data-face="classic"]) #cardinal { font-size: 24px; }
+:root[data-face]:not([data-face="classic"]) #degrees { font-size: 17px; }
+:root[data-face]:not([data-face="classic"]) #unit { font-size: 15px; }
+
+/* ===== Retro 80s ===== */
+:root[data-face="retro"][data-theme="night"] body.dash {
+  --bg: #12041f; --surface: #1d0b33; --surface-2: #35155c; --ink: #fdf3ff; --ink-2: #e7c8ff; --muted: #b78ee0; --line: #7b2cbf;
+  --accent: #ff2fb3; --accent-ink: #16021f; --good: #39ffb0; --warn: #ffd23f; --bad: #ff4d6d; --sun: #ffb13b; --water: #2de2e6;
+  --seg: #35f2ff; --ghost: #123043; --glass: #080212; --case1: #2a1048; --grid: #ff2fb3; --glow: 0 0 6px;
+}
+:root[data-face="retro"][data-theme="day"] body.dash {
+  --bg: #e9e2d0; --surface: #f6f1e3; --surface-2: #cfc6ae; --ink: #14120c; --ink-2: #2d291d; --muted: #5a5340; --line: #8d8366;
+  --accent: #c4165c; --accent-ink: #ffffff; --good: #0a6b3a; --warn: #8a5300; --bad: #a3162a; --sun: #d97300; --water: #006d80;
+  --seg: #121a0e; --ghost: #a9b58f; --glass: #bcc7a1; --case1: #8f8770; --grid: #55603f; --glow: 0 0 0;
+}
+:root[data-face="retro"] body.dash { font-family: "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif; }
+:root[data-face="retro"] .digits { font-family: "Menlo", "Consolas", monospace; }
+:root[data-face="retro"] .stat, :root[data-face="retro"] .weather, :root[data-face="retro"] .sunset, :root[data-face="retro"] .btn, :root[data-face="retro"] .modes, :root[data-face="retro"] .pill { border-radius: 3px; border-width: 2px; }
+:root[data-face="retro"] .stat b, :root[data-face="retro"] .w-temp { font-size: clamp(1.3rem, 7vh, 2.2rem); }
+:root[data-face="retro"][data-theme="night"] .stat b, :root[data-face="retro"][data-theme="night"] .w-temp, :root[data-face="retro"][data-theme="night"] .clock { color: var(--water); text-shadow: 0 0 8px rgba(45, 226, 230, 0.7); }
+.r-case { fill: var(--case1); stroke: var(--line); stroke-width: 3; }
+.r-glass { fill: var(--glass); stroke: #000; stroke-width: 3; }
+.r-grid { stroke: var(--grid); stroke-width: 1.3; opacity: 0.75; }
+.r-sun1 { stop-color: #ffe14d; } .r-sun2 { stop-color: #ff2f92; }
+:root[data-theme="day"] .r-sun1 { stop-color: #7d8a62; } :root[data-theme="day"] .r-sun2 { stop-color: #6a7650; }
+.r-scene { opacity: 0.85; }
+.r-bar { stroke-width: 6.5; stroke: var(--ghost); }
+.r-bar.on.r-low { stroke: #25e07a; } .r-bar.on.r-mid { stroke: #ffd23f; } .r-bar.on.r-high { stroke: #ff3b5c; }
+:root[data-theme="day"] .r-bar.on.r-low, :root[data-theme="day"] .r-bar.on.r-mid { stroke: #121a0e; } :root[data-theme="day"] .r-bar.on.r-high { stroke: #8f0f22; }
+.f-num.r-num { font-size: 15px; fill: var(--ink); }
+:root[data-theme="day"] .f-num.r-num { fill: #121a0e; }
+.r-seg { fill: var(--ghost); }
+.r-seg.on { fill: var(--seg); }
+:root[data-theme="night"] .r-seg.on { filter: drop-shadow(0 0 5px #35f2ff); }
+.r-tag { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; fill: var(--grid); }
+.r-hidden { display: none; }
+:root[data-face="retro"] #speed { display: none; }
+:root[data-face="retro"] #unit { fill: var(--grid); letter-spacing: 0.4em; }
+:root[data-face="retro"] .heading { text-anchor: middle; }
+:root[data-face="retro"] #cardinal, :root[data-face="retro"] #degrees { fill: var(--seg); }
+
+/* ===== Futuristic ===== */
+:root[data-face="future"][data-theme="night"] body.dash {
+  --bg: #01070d; --surface: #06141f; --surface-2: #0d2a3c; --ink: #dffbff; --ink-2: #9fe6f2; --muted: #5fa9bd; --line: #145a73;
+  --accent: #19e6ff; --accent-ink: #00141a; --good: #35ffa8; --warn: #ffc247; --bad: #ff5470; --sun: #7ff3ff; --water: #19e6ff;
+  --h1: #0a2536; --h2: #01070d;
+}
+:root[data-face="future"][data-theme="day"] body.dash {
+  --bg: #eef6fb; --surface: #ffffff; --surface-2: #cfe3ee; --ink: #04202e; --ink-2: #103a4e; --muted: #3d6779; --line: #8fbdd2;
+  --accent: #006d94; --accent-ink: #ffffff; --good: #00704a; --warn: #8a5600; --bad: #ad1838; --sun: #006d94; --water: #006d94;
+  --h1: #ffffff; --h2: #d5e9f4;
+}
+:root[data-face="future"] .digits { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; font-weight: 300; }
+:root[data-face="future"] .stat, :root[data-face="future"] .weather, :root[data-face="future"] .sunset, :root[data-face="future"] .btn, :root[data-face="future"] .modes { border-radius: 2px; border-width: 1px; clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+:root[data-face="future"] .stat { border-left: 3px solid var(--accent); }
+:root[data-face="future"] .stat b, :root[data-face="future"] .w-temp { font-size: clamp(1.4rem, 7.6vh, 2.4rem); font-weight: 300; }
+.h-core1 { stop-color: var(--h1); } .h-core2 { stop-color: var(--h2); }
+.h-g1 { stop-color: #2b7bff; } .h-g2 { stop-color: #19e6ff; } .h-g3 { stop-color: #d66bff; }
+:root[data-theme="day"] .h-g1 { stop-color: #0a4fb8; } :root[data-theme="day"] .h-g2 { stop-color: #007f9e; } :root[data-theme="day"] .h-g3 { stop-color: #7a1fb0; }
+.h-ring { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.h-orbit { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 2 9; opacity: 0.55; transform-origin: 200px 200px; }
+.h-orbit.slow { animation: spin 90s linear infinite; }
+.h-orbit.back { stroke-dasharray: 26 14 4 14; stroke-width: 2; animation: spin 40s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.h-brace { fill: none; stroke: var(--accent); stroke-width: 4; }
+.h-track { fill: none; stroke: var(--surface-2); stroke-width: 16; }
+.h-fill { fill: none; stroke-width: 16; transition: stroke-dasharray 0.4s ease-out; }
+:root[data-theme="night"] .h-fill { filter: drop-shadow(0 0 7px rgba(25, 230, 255, 0.85)); }
+:root[data-face="future"] .f-num { font-size: 21px; font-weight: 400; }
+.h-hex { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: 0.7; }
+:root[data-face="future"]:not([data-face="classic"]) #speed { font-size: 96px; font-weight: 200; fill: var(--ink); text-anchor: middle; }
+:root[data-theme="night"][data-face="future"] #speed { filter: drop-shadow(0 0 8px rgba(25, 230, 255, 0.6)); }
+:root[data-face="future"] #unit { fill: var(--accent); letter-spacing: 0.5em; }
+.h-tag { font-size: 11px; letter-spacing: 0.45em; fill: var(--muted); text-anchor: middle; }
+.h-pointer { fill: var(--ink); } .h-beam { stroke: var(--accent); stroke-width: 2; opacity: 0.8; }
+
+/* ===== Steampunk ===== */
+:root[data-face="steam"][data-theme="day"] body.dash {
+  --bg: #d9c49a; --surface: #ecdcb6; --surface-2: #c3a874; --ink: #23150a; --ink-2: #3d2813; --muted: #644623; --line: #8a6230;
+  --accent: #8c3b12; --accent-ink: #fff3da; --good: #3c5e12; --warn: #8a4b00; --bad: #8f1d10; --sun: #a85a00; --water: #1f5563;
+  --p1: #f4e7c3; --p2: #d2b57c; --drum: #17100a; --drum-ink: #f6e9c8;
+}
+:root[data-face="steam"][data-theme="night"] body.dash {
+  --bg: #140c05; --surface: #24170b; --surface-2: #3a2713; --ink: #f1d8a4; --ink-2: #d9b878; --muted: #a8854f; --line: #6e4a22;
+  --accent: #d9822b; --accent-ink: #160b02; --good: #8fb24a; --warn: #e3a33a; --bad: #e0623f; --sun: #e3a33a; --water: #7fb0b0;
+  --p1: #2d1e10; --p2: #120a04; --drum: #080503; --drum-ink: #ffd89a;
+}
+:root[data-face="steam"] body.dash { background-image: repeating-linear-gradient(93deg, rgba(0,0,0,0.07) 0 2px, transparent 2px 7px), radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0,0,0,0.28)); font-family: Georgia, "Palatino Linotype", serif; }
+:root[data-face="steam"] .digits { font-family: "Copperplate", "Copperplate Gothic Bold", Georgia, serif; font-stretch: normal; }
+:root[data-face="steam"] .stat, :root[data-face="steam"] .weather, :root[data-face="steam"] .sunset, :root[data-face="steam"] .tools .btn, :root[data-face="steam"] .modes, :root[data-face="steam"] .pill, :root[data-face="steam"] .hold { border: 3px double var(--line); border-radius: 7px; box-shadow: inset 0 0 14px rgba(90, 55, 15, 0.28), 0 2px 4px rgba(0,0,0,0.3); }
+:root[data-face="steam"] .stat b, :root[data-face="steam"] .w-temp { font-size: clamp(1.3rem, 7vh, 2.2rem); }
+.s-b1 { stop-color: #f6dc8c; } .s-b2 { stop-color: #b98a35; } .s-b3 { stop-color: #e8c668; } .s-b4 { stop-color: #6b4a14; }
+.s-c1 { stop-color: #e9a679; } .s-c2 { stop-color: #a8552a; } .s-c3 { stop-color: #5e2b12; }
+.s-s1 { stop-color: #d5d9d6; } .s-s2 { stop-color: #71787a; } .s-s3 { stop-color: #33393d; }
+:root[data-theme="night"] .face-art .s-b1 { stop-color: #c9a554; } :root[data-theme="night"] .face-art .s-b3 { stop-color: #b8923f; }
+.s-p1 { stop-color: var(--p1); } .s-p2 { stop-color: var(--p2); }
+.s-shadow { filter: drop-shadow(0 3px 5px rgba(0,0,0,0.5)); }
+:root[data-face="steam"] .s-body span { font-size: 0.58rem; }
+:root[data-face="steam"] .s-body b { font-size: clamp(1.1rem, 5.6vh, 1.6rem); }
+:root[data-face]:not([data-face="classic"]) .s-body b { font-size: clamp(1.05rem, 5.6vh, 1.65rem); }
+:root[data-face]:not([data-face="classic"]) .s-body span { font-size: 0.58rem; }
+/* Wider typefaces need smaller sunset and coordinate text. */
+:root[data-face="steam"] .s-body b, :root[data-face="retro"] .s-body b { font-size: clamp(1rem, 5vh, 1.45rem); letter-spacing: -0.02em; }
+:root[data-face="steam"] .s-body span, :root[data-face="retro"] .s-body span { font-size: 0.56rem; }
+:root[data-face="steam"] .coords, :root[data-face="retro"] .coords { gap: 9px; }
+:root[data-face="steam"] .coords b, :root[data-face="retro"] .coords b { font-size: clamp(0.85rem, 4.6vh, 1.25rem); }
+:root[data-face="steam"] .coords i, :root[data-face="retro"] .coords i { font-size: 0.66rem; }
+.s-dial { stroke: #4a2f0c; stroke-width: 2; }
+.s-rivet { stroke: #3a2608; stroke-width: 0.8; } .s-slot { stroke: #22262a; stroke-width: 1.4; }
+.s-rule { fill: none; stroke: var(--ink); stroke-width: 1.1; }
+:root[data-face="steam"] .f-num { font-size: 22px; }
+.s-pit { fill: #140d06; }
+.s-gear { stroke: #251505; stroke-width: 1; }
+.s-boss { fill: url(#s-steel); stroke: #251505; }
+.s-jewel { fill: #b3122e; stroke: #f0cd78; stroke-width: 1.5; }
+.s-glass { fill: none; stroke: rgba(0,0,0,0.5); stroke-width: 7; }
+.s-drum { fill: var(--drum); stroke: #3a2608; stroke-width: 2; }
+:root[data-face="steam"]:not([data-face="classic"]) #speed { font-size: 48px; fill: var(--drum-ink); text-anchor: middle; }
+:root[data-face="steam"] #cardinal, :root[data-face="steam"] #degrees { fill: var(--drum-ink); }
+:root[data-face="steam"] #cardinal { font-size: 19px !important; } :root[data-face="steam"] #degrees { font-size: 13px !important; }
+:root[data-face="steam"] #unit { font-size: 13px; fill: var(--ink); }
+:root[data-face="steam"] .heading { text-anchor: middle; }
+:root[data-face="steam"] #needle .s-hand { fill: #14233f; stroke: #e9c77a; stroke-width: 1.2; }
+:root[data-face="steam"][data-theme="night"] #needle .s-hand { fill: #e8742a; stroke: #2a1504; }
+
+/* ===== Starry Night and Cézanne: panels float over the painting ===== */
+:root[data-face="starry"] body.dash, :root[data-face="cezanne"] body.dash { background-size: cover; background-position: center; }
+:root[data-face="starry"] .digits, :root[data-face="cezanne"] .digits { font-family: "Palatino", "Palatino Linotype", Georgia, serif; font-stretch: normal; }
+:root[data-face="starry"] body.dash, :root[data-face="cezanne"] body.dash { font-family: "Palatino", "Palatino Linotype", Georgia, serif; }
+:root[data-face="starry"][data-theme="night"] body.dash {
+  --bg: #0e1d45; --surface: rgba(12, 24, 62, 0.84); --surface-2: #24407a; --ink: #fff3c4; --ink-2: #e8e2bd; --muted: #b9c9da; --line: #e2b93b;
+  --accent: #f4c430; --accent-ink: #14224a; --good: #8fe0a6; --warn: #ffd24d; --bad: #ff8a70; --sun: #f9df5c; --water: #9cc4d8;
+}
+:root[data-face="starry"][data-theme="day"] body.dash {
+  --bg: #7dbbdc; --surface: rgba(255, 249, 220, 0.9); --surface-2: #e8d589; --ink: #14224a; --ink-2: #22305c; --muted: #44527a; --line: #b57f10;
+  --accent: #a63c14; --accent-ink: #fff8dc; --good: #1f6b2c; --warn: #854c00; --bad: #a11d12; --sun: #c27800; --water: #1c5cab;
+}
+:root[data-face="cezanne"][data-theme="day"] body.dash {
+  --bg: #c3d3cf; --surface: rgba(240, 231, 208, 0.9); --surface-2: #d4c29a; --ink: #20283c; --ink-2: #303a4e; --muted: #5a5442; --line: #7d6a45;
+  --accent: #a4431f; --accent-ink: #fbf1dc; --good: #3d6130; --warn: #8a5200; --bad: #94221a; --sun: #b56d14; --water: #365f7d;
+}
+:root[data-face="cezanne"][data-theme="night"] body.dash {
+  --bg: #1d223f; --surface: rgba(24, 28, 52, 0.86); --surface-2: #3d4670; --ink: #f0e2c0; --ink-2: #d9cba8; --muted: #b0a584; --line: #8a6f4a;
+  --accent: #d9803f; --accent-ink: #171a30; --good: #9dbb74; --warn: #e3a850; --bad: #e57358; --sun: #e0a94e; --water: #93abc4;
+}
+:root[data-face="starry"] .stat, :root[data-face="starry"] .weather, :root[data-face="starry"] .sunset, :root[data-face="starry"] .tools .btn, :root[data-face="starry"] .modes, :root[data-face="starry"] .pill { border: 2px solid var(--line); border-radius: 18px 9px 16px 8px; }
+:root[data-face="cezanne"] .stat, :root[data-face="cezanne"] .weather, :root[data-face="cezanne"] .sunset, :root[data-face="cezanne"] .tools .btn, :root[data-face="cezanne"] .modes, :root[data-face="cezanne"] .pill { border-width: 1.5px 3px 3px 1.5px; border-radius: 3px 8px 2px 7px; }
+:root[data-face="starry"] .coords, :root[data-face="cezanne"] .coords, :root[data-face="starry"] .heading-bar, :root[data-face="starry"] .compass, :root[data-face="cezanne"] .compass { background: var(--surface); border-radius: 10px; }
+:root[data-face="starry"] .coords, :root[data-face="cezanne"] .coords { align-self: center; padding: 0 12px; }
+:root[data-face="starry"] .stat b, :root[data-face="starry"] .w-temp, :root[data-face="cezanne"] .stat b, :root[data-face="cezanne"] .w-temp { font-size: clamp(1.4rem, 7.6vh, 2.4rem); }
+
+/* Starry Night dial */
+.v-frame { fill: #e2b93b; stroke: #7a5710; stroke-width: 3; }
+.v-band { fill: none; stroke: #0c1a44; stroke-width: 62; opacity: 0.38; stroke-linecap: round; }
+:root[data-theme="day"] .v-band { stroke: #fff8d8; opacity: 0.62; }
+.v-dab { stroke: #ffe873; stroke-width: 4.5; stroke-linecap: round; }
+.v-dab.major { stroke: #fff8d0; stroke-width: 8; }
+:root[data-theme="day"] .v-dab { stroke: #1c3478; }
+:root[data-face="starry"] .f-num { font-size: 30px; fill: #fff6c8; stroke: #0a1538; stroke-width: 5px; paint-order: stroke; font-style: italic; }
+:root[data-face="starry"][data-theme="day"] .f-num { fill: #14224a; stroke: #fff8d8; }
+.v-medal { fill: #0c1a44; fill-opacity: 0.86; stroke: #f4c430; stroke-width: 4; stroke-dasharray: 13 4; stroke-linecap: round; }
+:root[data-theme="day"] .v-medal { fill: #fff6d2; fill-opacity: 0.93; stroke: #c27800; }
+.v-needle-edge { fill: #0c1330; } .v-needle { fill: #ffcc22; }
+:root[data-theme="day"] .v-needle { fill: #d9481c; }
+.v-hub { fill: #e8a317; stroke: #0c1330; stroke-width: 4; } .v-hub2 { fill: #fff3a8; }
+
+/* Cézanne dial */
+.z-frame { fill: #8a6a3f; stroke: #3a2c18; stroke-width: 4; }
+.z-band { fill: none; stroke: #f0e7d0; stroke-width: 60; opacity: 0.78; }
+:root[data-theme="night"] .z-band { stroke: #181c34; opacity: 0.74; }
+.z-dab { stroke: #3a4358; stroke-width: 3.5; stroke-linecap: square; }
+.z-dab.major { stroke: #a4431f; stroke-width: 7; }
+:root[data-theme="night"] .z-dab { stroke: #d9cba8; } :root[data-theme="night"] .z-dab.major { stroke: #e8924a; }
+:root[data-face="cezanne"] .f-num { font-size: 29px; fill: #20283c; stroke: #f0e7d0; stroke-width: 3px; paint-order: stroke; }
+:root[data-face="cezanne"][data-theme="night"] .f-num { fill: #f4e6c4; stroke: #181c34; }
+.z-medal { fill: #f0e7d0; fill-opacity: 0.93; stroke: #3a4358; stroke-width: 2.5; }
+:root[data-theme="night"] .z-medal { fill: #181c34; stroke: #d9cba8; }
+.z-needle-edge { fill: #2a2f44; } .z-needle { fill: #c4522a; }
+.z-hub { fill: #d9a24a; stroke: #2a2f44; stroke-width: 3.5; } .z-hub2 { fill: #8f9a4e; }
+:root[data-face="starry"] #speed, :root[data-face="cezanne"] #speed { fill: var(--ink); text-anchor: middle; font-weight: 700; }
+:root[data-face="starry"] .heading, :root[data-face="cezanne"] .heading { text-anchor: middle; }
+:root[data-face="starry"] #unit, :root[data-face="cezanne"] #unit { text-anchor: middle; font-weight: 700; letter-spacing: 0.2em; fill: var(--ink); stroke: var(--bg); stroke-width: 4px; paint-order: stroke; }
+
+/* ===== Art Deco ===== */
+:root[data-face="deco"][data-theme="night"] body.dash {
+  --bg: #07090a; --surface: #101416; --surface-2: #232b2e; --ink: #f5e7c0; --ink-2: #dccb9c; --muted: #a8945f; --line: #8c7335;
+  --accent: #d4af37; --accent-ink: #12100a; --good: #6fbf8f; --warn: #e0b04a; --bad: #d96a55; --sun: #d4af37; --water: #7fb8b0;
+  --d-face: #0b1210; --d-ray: #3a3114;
+}
+:root[data-face="deco"][data-theme="day"] body.dash {
+  --bg: #f3ead6; --surface: #fbf6e8; --surface-2: #ddcfa8; --ink: #0f2a24; --ink-2: #1f3d35; --muted: #5d5330; --line: #a8873a;
+  --accent: #0f5c4a; --accent-ink: #f7ecc9; --good: #0f5c4a; --warn: #855600; --bad: #96281b; --sun: #a8750f; --water: #0f5c68;
+  --d-face: #fbf4e0; --d-ray: #e6d199;
+}
+:root[data-face="deco"] .digits, :root[data-face="deco"] body.dash { font-family: "Futura", "Century Gothic", "Avenir Next", sans-serif; font-stretch: normal; }
+:root[data-face="deco"] .stat, :root[data-face="deco"] .weather, :root[data-face="deco"] .sunset, :root[data-face="deco"] .tools .btn, :root[data-face="deco"] .modes { border: 1px solid var(--line); border-radius: 0; box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--line); }
+:root[data-face="deco"] .btn.big { border-radius: 0; letter-spacing: 0.08em; }
+:root[data-face="deco"] .stat dt { letter-spacing: 0.2em; }
+:root[data-face="deco"] .stat b, :root[data-face="deco"] .w-temp { font-size: clamp(1.3rem, 7vh, 2.2rem); font-weight: 500; }
+.d-g1 { stop-color: #8a6a1f; } .d-g2 { stop-color: #f5dc8a; } .d-g3 { stop-color: #b8912e; }
+.d-face { fill: var(--d-face); }
+.d-ray { fill: var(--d-ray); } .d-ray.thin { opacity: 0.6; }
+.d-line { fill: none; stroke: var(--line); stroke-width: 1.3; }
+.d-jewel { fill: var(--line); } .d-dot { fill: var(--muted); }
+:root[data-face="deco"] .f-num { font-size: 26px; font-weight: 500; }
+.d-plate { fill: var(--d-face); stroke-width: 4; } .d-inner { fill: none; stroke: var(--line); stroke-width: 1; }
+.d-hand { stroke: #3a2c08; stroke-width: 0.8; }
+:root[data-face="deco"] #speed { fill: var(--ink); text-anchor: middle; font-size: 54px; font-weight: 500; }
+:root[data-face="deco"] .heading, :root[data-face="deco"] #unit { text-anchor: middle; letter-spacing: 0.14em; }
+:root[data-face="deco"] #unit { fill: var(--muted); }
+
+/* ===== Bauhaus ===== */
+:root[data-face="bauhaus"][data-theme="day"] body.dash {
+  --bg: #f2eee3; --surface: #fffdf6; --surface-2: #ddd7c6; --ink: #111111; --ink-2: #222222; --muted: #4d4a42; --line: #111111;
+  --accent: #c9261a; --accent-ink: #ffffff; --good: #126b33; --warn: #7d5300; --bad: #b01c12; --sun: #e0a100; --water: #1546a0;
+  --b-blue: #1d57b8; --b-yellow: #f2b705; --b-red: #d62718; --b-soft: 0.34;
+}
+:root[data-face="bauhaus"][data-theme="night"] body.dash {
+  --bg: #0b0b0c; --surface: #151517; --surface-2: #2a2a2e; --ink: #f1ede2; --ink-2: #d4d0c4; --muted: #99958a; --line: #55524a;
+  --accent: #e8432f; --accent-ink: #0b0b0c; --good: #4fae6c; --warn: #e3a92a; --bad: #ee5a48; --sun: #f2b705; --water: #4f86e0;
+  --b-blue: #2f62bd; --b-yellow: #c99a10; --b-red: #b8281b; --b-soft: 0.3;
+}
+:root[data-face="bauhaus"] .digits, :root[data-face="bauhaus"] body.dash { font-family: "Futura", "Century Gothic", "Avenir Next", sans-serif; font-stretch: normal; }
+:root[data-face="bauhaus"] .stat, :root[data-face="bauhaus"] .weather, :root[data-face="bauhaus"] .sunset, :root[data-face="bauhaus"] .tools .btn, :root[data-face="bauhaus"] .modes, :root[data-face="bauhaus"] .btn.big { border: 2.5px solid var(--line); border-radius: 0; }
+:root[data-face="bauhaus"] .trip .stat:nth-child(1) { border-left: 10px solid var(--b-red); }
+:root[data-face="bauhaus"] .trip .stat:nth-child(2) { border-left: 10px solid var(--b-yellow); }
+:root[data-face="bauhaus"] .trip .stat:nth-child(3) { border-left: 10px solid var(--b-blue); }
+:root[data-face="bauhaus"] .trip .stat:nth-child(4) { border-left: 10px solid var(--ink); }
+:root[data-face="bauhaus"] .stat b, :root[data-face="bauhaus"] .w-temp { font-size: clamp(1.3rem, 7vh, 2.2rem); }
+.b-face { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.b-wedge { fill: var(--b-blue); opacity: var(--b-soft); } .b-tri { fill: var(--b-yellow); opacity: var(--b-soft); } .b-square { fill: var(--b-red); opacity: var(--b-soft); }
+.b-arc { fill: none; stroke: var(--surface-2); stroke-width: 15; }
+.b-fill { fill: none; stroke: var(--b-blue); stroke-width: 15; transition: stroke-dasharray 0.4s ease-out; }
+:root[data-face="bauhaus"] .f-num { font-size: 28px; }
+.b-block { fill: var(--ink); }
+:root[data-face="bauhaus"] #speed { fill: var(--surface); text-anchor: middle; font-size: 56px; }
+:root[data-face="bauhaus"] #cardinal, :root[data-face="bauhaus"] #degrees { fill: var(--surface); }
+:root[data-face="bauhaus"] .heading { text-anchor: middle; }
+:root[data-face="bauhaus"] #unit { text-anchor: middle; fill: var(--ink); font-weight: 700; letter-spacing: 0.3em; }
+:root[data-face="bauhaus"] #needle .b-hand { fill: var(--b-red); }
+:root[data-face="bauhaus"] #needle .b-weight { fill: var(--b-red); }
+.b-hub { fill: var(--b-yellow); stroke: var(--ink); stroke-width: 4; }
+
+@media (prefers-reduced-motion: reduce) {
+  .h-orbit, #speedDial { animation: none !important; }
+}

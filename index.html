@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://unpkg.com https://api.github.com https://api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Ride Dash 2.0</title>
+<meta name="description" content="Landscape motorcycle dashboard: speed, compass, trip and weather from your phone's GPS.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ride Dash 2.0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/dash.css">
+<link rel="stylesheet" href="css/faces.css">
+</head>
+<body class="dash">
+
+<main class="cockpit held" id="cockpit">
+
+  <section class="col col-left" aria-label="GPS and weather">
+    <div class="status">
+      <div class="pill" id="gps" data-state="off" role="status"><span class="dot"></span><span id="gpsText">GPS off</span></div>
+      <div class="clock digits" id="clock">--:--</div>
+    </div>
+    <button type="button" class="weather" id="weather" title="Refresh the weather">
+      <span class="w-main">
+        <svg class="w-icon" id="wIcon" viewBox="0 0 48 48" aria-hidden="true"></svg>
+        <span class="w-temp digits" id="wTemp">--&deg;</span>
+      </span>
+      <span class="w-cond" id="wCond">Tap for local weather</span>
+      <span class="w-rows" id="wRows" hidden>
+        <span class="w-row"><span>Feels like</span><b id="wFeels"></b></span>
+        <span class="w-row"><span>Wind from</span><b id="wWind"></b></span>
+        <span class="w-row"><span>Gusts</span><b id="wGust"></b></span>
+        <span class="w-row"><span>Rain, 2 hr</span><b id="wRain"></b></span>
+      </span>
+      <span class="w-warn" id="wWarn" hidden></span>
+      <span class="w-note" id="wNote"></span>
+    </button>
+    <div class="sunset" id="sunset">
+      <p class="s-head">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M7 22h10M6.5 18a5.5 5.5 0 0 1 11 0M12 3v6M9 6.5l3 3 3-3"/></svg>
+        <span>Next sunset</span>
+      </p>
+      <p class="s-body"><b class="digits" id="sunsetTime">--:--</b><span id="sunsetWhen">needs location</span></p>
+    </div>
+    <div class="tools">
+      <a class="btn small" href="map.html">Map</a>
+      <a class="btn small" href="nav.html">Navigate</a>
+    </div>
+  </section>
+
+  <section class="col col-center" aria-label="Speed and compass">
+    <div class="compass">
+      <svg id="tape" class="digits" aria-hidden="true"></svg>
+      <span class="pointer"></span>
+    </div>
+    <div class="speed-area">
+      <svg id="speedDial" viewBox="0 0 400 400" role="img" aria-label="Speedometer. Swipe left or right to change its style."></svg>
+    </div>
+    <div class="face-name" id="faceName" role="status"><span id="faceTitle"></span><span class="face-dots" id="faceDots"></span></div>
+    <p class="coords digits" id="coords" aria-label="Current position">
+      <span><i>LAT</i> <b id="lat">--</b></span>
+      <span><i>LON</i> <b id="lon">--</b></span>
+    </p>
+    <button type="button" class="banner" id="banner" role="alert" hidden></button>
+  </section>
+
+  <section class="col col-right" aria-label="Trip">
+    <dl class="trip">
+      <div class="stat resettable" data-reset="distance" role="button" tabindex="0" title="Press and hold to reset"><dt>Distance</dt><dd class="digits"><b id="tDist">0.0</b><small id="tDistU">mi</small></dd></div>
+      <div class="stat resettable" data-reset="time" role="button" tabindex="0" title="Press and hold to reset"><dt>Time</dt><dd class="digits"><b id="tTime">0:00</b></dd></div>
+      <div class="stat"><dt>Avg</dt><dd class="digits"><b id="tAvg">0</b><small id="tAvgU">mph</small></dd></div>
+      <div class="stat"><dt>Top</dt><dd class="digits"><b id="tMax">0</b><small id="tMaxU">mph</small></dd></div>
+    </dl>
+    <div class="modes" role="group" aria-label="Day or night riding mode">
+      <button type="button" data-mode="day">Day</button>
+      <button type="button" data-mode="night">Night</button>
+    </div>
+    <button type="button" class="btn primary big" id="startBtn">Start ride</button>
+    <button type="button" class="btn big hold" id="endBtn" hidden><span class="fill"></span><span class="label">Hold to end</span></button>
+  </section>
+</main>
+
+<dialog id="summary" aria-labelledby="summaryTitle">
+  <h2 id="summaryTitle">Ride saved</h2>
+  <dl class="summary-grid">
+    <div class="stat"><dt>Distance</dt><dd class="digits"><b id="sDist"></b><small id="sDistU"></small></dd></div>
+    <div class="stat"><dt>Time</dt><dd class="digits"><b id="sTime"></b></dd></div>
+    <div class="stat"><dt>Avg</dt><dd class="digits"><b id="sAvg"></b><small id="sAvgU"></small></dd></div>
+    <div class="stat"><dt>Top</dt><dd class="digits"><b id="sMax"></b><small id="sMaxU"></small></dd></div>
+  </dl>
+  <div class="dialog-actions">
+    <button type="button" class="btn" id="summaryClose">Close</button>
+    <a class="btn primary" id="summaryMap" href="map.html">See it on the map</a>
+  </div>
+</dialog>
+
+<dialog id="unfinished" aria-labelledby="unfinishedTitle">
+  <h2 id="unfinishedTitle">Unfinished ride</h2>
+  <p id="unfinishedText"></p>
+  <div class="dialog-actions">
+    <button type="button" class="btn" id="unfinishedSave">End and save it</button>
+    <button type="button" class="btn primary" id="unfinishedResume">Keep recording it</button>
+  </div>
+</dialog>
+
+<noscript><p style="padding:16px">This speedometer needs JavaScript.</p></noscript>
+
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/track.js"></script>
+<script src="js/recorder.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/gpx.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/art.js"></script>
+<script src="js/faces.js"></script>
+<script src="js/dash.js"></script>
+</body>
+</html>
