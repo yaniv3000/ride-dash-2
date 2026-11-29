@@ -116,10 +116,13 @@
       apply();
     },
     sunAltitude: sunAltitude,
+    // After sunrise the next event is the sunset; after sunset, the sunrise.
     // Uses the position given, or else the last one this device knew.
-    nextSunset: function (from, at) {
+    nextSunEvent: function (from, at) {
       var where = at || place;
-      return where ? nextCrossing(from, where.lat, where.lon, true) : null;
+      if (!where) return null;
+      var up = sunAltitude(from, where.lat, where.lon) > HORIZON;
+      return { name: up ? 'sunset' : 'sunrise', time: nextCrossing(from, where.lat, where.lon, up) };
     },
     hasPlace: function () { return place !== null; }
   };

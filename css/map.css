@@ -141,24 +141,25 @@
 /* Phone held sideways: the map takes the whole screen and the buttons float
    over its right edge. Swipe on the buttons to scroll to the stats. */
 @media (orientation: landscape) and (max-height: 559px) {
-  .app { --rail: calc(96px + env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; align-content: start; }
+  .app { --rail: calc(96px + env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; align-content: start; }
   .app > *, .side > * { grid-column: 1; }
   .controls { display: contents; }
   .mapwrap { grid-row: 1; height: 100vh; height: 100dvh; min-height: 260px; }
   /* Same grid cell as the map, so it sits on top and scrolls with it. */
   .controls > .nav-row {
-    grid-column: 1; grid-row: 1; order: 0; justify-self: end;
+    grid-column: 1; grid-row: 1; order: 0; justify-self: start;
     position: relative; z-index: 2;
     width: var(--rail);
     height: 100vh; height: 100dvh; min-height: 260px;
     flex-direction: column; justify-content: stretch; gap: 5px;
-    padding: 6px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) 6px;
+    padding: 6px 6px max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
     pointer-events: none; /* the gaps between buttons still move the map */
   }
   .controls .nav-row > .btn, .controls .nav-row .seg { pointer-events: auto; background: color-mix(in srgb, var(--bg) 82%, transparent); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .controls .nav-row > .btn { flex: 1 1 0; min-height: 0; padding: 2px; }
-  /* Keep the map's credit and zoom clear of the buttons. */
-  .leaflet-bottom.leaflet-right { right: var(--rail); }
+  /* The speed box and colour key move to the right, clear of the buttons. */
+  .mapwrap .readout { left: auto; right: max(10px, env(safe-area-inset-right)); }
+  .mapwrap .legend { left: auto; right: max(10px, env(safe-area-inset-right)); }
   .controls .nav-row .map-tools { display: flex; flex-direction: column; flex: 5 1 0; min-height: 0; gap: 5px; }
   .controls .nav-row .seg { flex-direction: column; min-height: 0; }
   .controls .nav-row .seg:first-child { flex: 3 1 0; }
@@ -186,6 +187,27 @@
 #syncDialog .sync-status.bad { color: var(--bad); }
 .sync-note { font-size: 0.8rem; }
 .controls .bar-actions .btn { flex: 1 1 28%; }
+
+/* Phones swipe down on the map buttons instead of tapping Speedometer. */
+@media not all and (min-width: 900px) and (min-height: 560px) {
+  html { overscroll-behavior-y: contain; }
+  .controls .nav-row > #backLink { display: none; }
+}
+.nav-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.controls .nav-row .swipe-hint { flex: none; align-self: center; margin: 0; width: 72px; text-align: center; font-size: 0.64rem; font-weight: 800; line-height: 1.3; color: var(--muted); }
+@media (orientation: landscape) and (max-height: 559px) {
+  .controls .nav-row .swipe-hint { width: auto; align-self: stretch; padding: 4px 2px; border-radius: 9px; font-size: 0.6rem; color: var(--ink); background: color-mix(in srgb, var(--bg) 82%, transparent); pointer-events: auto; touch-action: pan-y; }
+}
+html[data-slide="up"] .app { animation: slide-from-bottom 0.3s ease-out; }
+html[data-leave="down"] .app { opacity: 0; transform: translateY(24%); transition: transform 0.16s ease-in, opacity 0.16s ease-in; }
+@keyframes slide-from-bottom { from { transform: translateY(24%); opacity: 0; } }
+
+/* Laptop: map buttons on the left, speed box on the right. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .mapwrap .map-tools { left: 14px; right: auto; }
+  .app .mapwrap .readout { left: auto; right: 14px; }
+  .bar .bar-actions { margin-left: 8px; margin-right: auto; }
+}
 
 /* Markers */
 .pin { display: grid; place-items: center; border-radius: 50%; border: 2.5px solid #fff; color: #fff; font: 800 11px/1 system-ui, sans-serif; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55); }

@@ -45,13 +45,14 @@
     </button>
     <div class="sunset" id="sunset">
       <p class="s-head">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M7 22h10M6.5 18a5.5 5.5 0 0 1 11 0M12 3v6M9 6.5l3 3 3-3"/></svg>
-        <span>Next sunset</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="sunIcon" d="M3 18h18M7 22h10M6.5 18a5.5 5.5 0 0 1 11 0M12 3v6M9 6.5l3 3 3-3"/></svg>
+        <span id="sunName">Next sunset</span>
       </p>
       <p class="s-body"><b class="digits" id="sunsetTime">--:--</b><span id="sunsetWhen">needs location</span></p>
     </div>
     <div class="tools">
-      <a class="btn small" href="map.html">Map</a>
+      <p class="swipe-hint">&#9650; Swipe up for map</p>
+      <a class="btn small to-map" href="map.html">Map</a>
       <a class="btn small" href="nav.html">Navigate</a>
     </div>
   </section>
@@ -114,6 +115,7 @@
 <noscript><p style="padding:16px">This speedometer needs JavaScript.</p></noscript>
 
 <script src="js/util.js"></script>
+<script src="js/swipe.js"></script>
 <script src="js/store.js"></script>
 <script src="js/track.js"></script>
 <script src="js/recorder.js"></script>

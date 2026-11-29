@@ -305,8 +305,13 @@
   // Worked out on the phone, so it shows even when the weather can't be fetched.
   function drawSunset() {
     const now = Date.now();
-    const at = RideTheme.nextSunset(now, place);
+    const next = RideTheme.nextSunEvent(now, place);
+    const at = next && next.time;
     sunsetDrawnAt = now;
+    // The arrow points down for a sunset and up for a sunrise.
+    const rising = Boolean(next) && next.name === 'sunrise';
+    $('sunName').textContent = rising ? 'Next sunrise' : 'Next sunset';
+    $('sunIcon').setAttribute('d', 'M3 18h18M7 22h10M6.5 18a5.5 5.5 0 0 1 11 0M12 3v6' + (rising ? 'M9 6l3-3 3 3' : 'M9 6.5l3 3 3-3'));
     if (!at) {
       $('sunsetTime').textContent = '--:--';
       $('sunsetWhen').textContent = RideTheme.hasPlace() ? 'none soon' : 'needs location';
@@ -314,10 +319,9 @@
       return;
     }
     const minutes = Math.max(0, Math.round((at - now) / 60000));
-    const tomorrow = new Date(at).toDateString() !== new Date(now).toDateString();
     const wait = minutes < 60 ? `in ${minutes} min` : `in ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
     $('sunsetTime').textContent = RD.fmt.clock(at);
-    $('sunsetWhen').textContent = tomorrow ? 'tomorrow' : wait;
+    $('sunsetWhen').textContent = wait;
     $('sunset').classList.toggle('soon', minutes <= 60);
   }
 
@@ -552,6 +556,10 @@
   buildTape();
   RD.faces.init($('speedDial'));
   wireSwipe();
+  // Swiping up opens the ride map. It never starts on the press-and-hold
+  // controls or inside a pop-up.
+  RD.swipe.listen({ way: 'up', url: 'map.html', allowed: (el) => !el.closest('dialog, #endBtn, [data-reset]') });
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' && !e.target.closest('input, dialog')) location.assign('map.html'); });
   // Painted and metal faces have their own day and night versions.
   document.addEventListener('themechange', () => { RD.faces.render(); drawAll(); });
   labelButtons();

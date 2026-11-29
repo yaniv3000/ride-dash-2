@@ -503,7 +503,7 @@
   }
 
   // Width covered by the buttons floating over the map (sideways phone only).
-  function coveredRight() {
+  function coveredLeft() {
     const rail = document.querySelector('.controls > .nav-row');
     return rail && window.matchMedia('(orientation: landscape) and (max-height: 559px)').matches ? rail.offsetWidth : 0;
   }
@@ -512,9 +512,11 @@
     if (!map || !current) return;
     map.invalidateSize({ pan: false });
     const wide = $('map').clientWidth > 700;
+    const covered = coveredLeft();
+    // The speed box sits at the top right on wide screens, top left upright.
     map.fitBounds(current.points.map((p) => [p.lat, p.lon]), {
-      paddingTopLeft: wide ? [240, 60] : [24, 24],
-      paddingBottomRight: coveredRight() ? [coveredRight() + 20, 40] : wide ? [60, 50] : [24, 50],
+      paddingTopLeft: covered ? [covered + 20, 40] : wide ? [60, 70] : [24, 24],
+      paddingBottomRight: covered ? [160, 40] : wide ? [240, 50] : [24, 50],
       maxZoom: 16, animate: false
     });
   }
@@ -587,7 +589,7 @@
     const at = map.latLngToContainerPoint(rider.getLatLng());
     // Move only when the marker is about to leave, so a whole-ride view stays put.
     const edge = 30;
-    if (at.x < edge || at.x > size.x - edge - coveredRight() || at.y < edge || at.y > size.y - edge) {
+    if (at.x < edge + coveredLeft() || at.x > size.x - edge || at.y < edge || at.y > size.y - edge) {
       map.panTo(rider.getLatLng(), { animate: false });
     }
   }
@@ -975,7 +977,10 @@
         nav.remove();
       } else {
         // The title bar is hidden, so the way back leads the buttons.
-        nav.append(back, tools);
+        const hint = node('p', { className: 'swipe-hint' });
+        hint.innerHTML = '&#9660; Swipe down<br>for speedo'; // fixed text
+        nav.querySelector('.swipe-hint')?.remove();
+        nav.append(hint, back, tools);
         $('controls').append(nav, live, actions);
       }
     };    wide.addEventListener('change', place);
@@ -1040,6 +1045,10 @@
   async function start() {
     wire();
     arrangeButtons();
+    // Swiping down on the map buttons, at the top of the page, goes back to the
+    // speedometer. Swiping on the map itself still moves the map.
+    RD.swipe.listen({ way: 'down', url: './', allowed: (el) => Boolean(el.closest('.controls > .nav-row')) });
+
     wireSync();
     wireFuel();
     setupMap();

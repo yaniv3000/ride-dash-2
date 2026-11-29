@@ -1,12 +1,12 @@
 // Offline support, so the pages still open with no signal out on the road.
 // Map tiles aren't cached here; the map itself needs a connection.
 // 'rd2-' on purpose: the original app clears every cache starting 'ride-dash-'.
-const CACHE = 'rd2-v1';
+const CACHE = 'rd2-v2';
 const SHELL = [
   './', 'index.html', 'map.html', 'manifest.webmanifest',
   'css/base.css', 'css/dash.css', 'css/map.css',
   'js/theme.js', 'js/util.js', 'js/store.js', 'js/track.js', 'js/recorder.js',
-  'js/weather.js', 'js/art.js', 'js/faces.js', 'css/faces.css', 'js/sync.js', 'nav.html', 'css/nav.css', 'js/route.js', 'js/nav.js', 'js/dash.js', 'js/gpx.js', 'js/chart.js', 'js/sample.js', 'js/map.js',
+  'js/weather.js', 'js/art.js', 'js/faces.js', 'css/faces.css', 'js/sync.js', 'js/swipe.js', 'nav.html', 'css/nav.css', 'js/route.js', 'js/nav.js', 'js/dash.js', 'js/gpx.js', 'js/chart.js', 'js/sample.js', 'js/map.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
 const LIBRARY = [
