@@ -15,13 +15,13 @@
 .navpage { --left: max(10px, env(safe-area-inset-left, 0px)); --right: max(10px, env(safe-area-inset-right, 0px)); --top: max(10px, env(safe-area-inset-top, 0px)); --bottom: max(10px, env(safe-area-inset-bottom, 0px)); --rail: 108px; }
 
 /* Next turn */
-.turn { top: var(--top); left: var(--left); right: calc(var(--right) + var(--rail) + 8px); max-width: 560px; display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
+.turn { top: var(--top); left: calc(var(--left) + var(--rail) + 8px); right: var(--right); max-width: 560px; display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
 .turn svg { flex: none; width: 62px; height: 62px; fill: none; stroke: var(--ink); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
 .turn b { display: block; font-size: 2.5rem; line-height: 1; }
 .turn span { display: block; font-size: 1.1rem; font-weight: 700; line-height: 1.25; }
 
 /* Destination search */
-.search { top: var(--top); left: var(--left); right: calc(var(--right) + var(--rail) + 8px); max-width: 480px; max-height: calc(100dvh - var(--top) - var(--bottom) - 84px); display: flex; flex-direction: column; padding: 8px; }
+.search { top: var(--top); left: calc(var(--left) + var(--rail) + 8px); right: var(--right); max-width: 480px; max-height: calc(100dvh - var(--top) - var(--bottom) - 84px); display: flex; flex-direction: column; padding: 8px; }
 .search form { display: flex; gap: 6px; }
 .search input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-family: inherit; font-size: 17px; }
 .search input:disabled, .search .btn:disabled { opacity: 0.45; }
@@ -34,7 +34,7 @@
 #results span { display: block; font-size: 0.8rem; color: var(--muted); }
 
 /* Route preview */
-.preview { left: var(--left); bottom: var(--bottom); width: min(430px, calc(100vw - var(--left) - var(--right))); z-index: 7; padding: 12px 14px; }
+.preview { left: calc(var(--left) + var(--rail) + 8px); bottom: var(--bottom); width: min(430px, calc(100vw - var(--left) - var(--right) - var(--rail) - 8px)); z-index: 7; padding: 12px 14px; }
 .preview h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 .preview p { margin: 2px 0 0; font-weight: 700; }
 .preview .small { font-weight: 400; font-size: 0.78rem; color: var(--muted); }
@@ -43,17 +43,17 @@
 body[data-phase="preview"] .speed { display: none; }
 
 /* Buttons down the right side */
-.rail { position: fixed; z-index: 6; top: var(--top); right: var(--right); width: var(--rail); display: flex; flex-direction: column; gap: 7px; }
+.rail { position: fixed; z-index: 6; top: var(--top); left: var(--left); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; width: var(--rail); display: flex; flex-direction: column; gap: 7px; }
 .rail .btn { min-height: 44px; padding: 5px 4px; font-size: 0.82rem; text-align: center; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3); }
 .rail .btn:not(.primary) { background: color-mix(in srgb, var(--bg) 90%, transparent); }
 #recordBtn:disabled { opacity: 1; color: var(--bad); }
 #voiceBtn[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
 
 /* Speed and trip */
-.speed { left: var(--left); bottom: var(--bottom); width: 88px; height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.speed { left: calc(var(--left) + var(--rail) + 8px); bottom: var(--bottom); width: 88px; height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .speed b { font-size: 2.7rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .speed span { font-size: 0.74rem; font-weight: 800; color: var(--muted); }
-.tripbar { left: calc(var(--left) + 96px); bottom: var(--bottom); display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 16px; min-height: 76px; }
+.tripbar { left: calc(var(--left) + var(--rail) + 104px); bottom: var(--bottom); display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 16px; min-height: 76px; }
 .tripbar b { display: block; font-size: 1.25rem; white-space: nowrap; }
 .tripbar span { display: block; font-size: 0.95rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 
@@ -69,16 +69,33 @@ body[data-phase="preview"] .speed { display: none; }
 .dest-mark path { fill: #d92c1f; stroke: #fff; stroke-width: 2; }
 .dest-mark circle { fill: #fff; }
 .maplibregl-ctrl-attrib { font-size: 10px; color: #222; }
+/* While previewing a route nothing is along the top, so the credit goes there. */
+body[data-phase="preview"] .maplibregl-ctrl-bottom-right { top: var(--top); bottom: auto; }
 /* Narrow sideways screens: keep the map credit above the trip bar. */
 @media (orientation: landscape) and (max-width: 760px) {
   body[data-phase="riding"] .maplibregl-ctrl-bottom-right, body[data-phase="arrived"] .maplibregl-ctrl-bottom-right { bottom: calc(var(--bottom) + 84px); }
 }
 
+/* Phones swipe down on the buttons; the reminder is hidden on big screens. */
+.rail .swipe-hint { display: none; margin: 0; padding: 2px; border-radius: 9px; text-align: center; font-size: 0.6rem; font-weight: 800; line-height: 1.25; color: var(--ink); background: color-mix(in srgb, var(--bg) 82%, transparent); }
+@media (max-width: 960px), (max-height: 560px) { .rail .swipe-hint { display: block; } }
+html[data-slide="up"] body { animation: nav-from-bottom 0.3s ease-out; }
+html[data-leave="down"] body { opacity: 0; transition: opacity 0.16s ease-in; }
+@keyframes nav-from-bottom { from { opacity: 0; } }
+
 /* Upright phone */
 @media (orientation: portrait) and (max-width: 700px) {
   .navpage { --rail: 92px; }
-  .turn, .search { right: var(--right); max-width: none; }
-  .search { max-height: 55dvh; }
+  /* Upright: the buttons sit low on the left, so panels use the full width. */
+  .turn, .search { left: var(--left); right: var(--right); max-width: none; }
+  .speed { left: var(--left); }
+  .tripbar { left: calc(var(--left) + 96px); }
+  .preview { left: var(--left); width: calc(100vw - var(--left) - var(--right)); }
+  /* Search results stop above the buttons. */
+  .search { max-height: max(170px, calc(100dvh - 500px - env(safe-area-inset-bottom, 0px))); }
+  /* The map credit sits above whatever is along the bottom. */
+  .navpage .maplibregl-ctrl-bottom-right { bottom: calc(var(--bottom) + 82px); }
+  .navpage[data-phase="preview"] .maplibregl-ctrl-bottom-right { top: var(--top); bottom: auto; }
   .rail { top: auto; bottom: calc(var(--bottom) + 92px); }
   .rail .btn { font-size: 0.74rem; }
   .tripbar { right: var(--right); justify-content: space-between; gap: 8px; }

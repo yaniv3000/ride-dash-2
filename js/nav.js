@@ -159,7 +159,7 @@
     const bounds = route.coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(route.coords[0], route.coords[0]));
     const wide = $('navmap').clientWidth > $('navmap').clientHeight;
     map.fitBounds(bounds, {
-      padding: wide ? { top: 40, bottom: 90, left: 60, right: 150 } : { top: 100, bottom: 230, left: 30, right: 130 },
+      padding: wide ? { top: 40, bottom: 90, left: 150, right: 60 } : { top: 100, bottom: 230, left: 130, right: 30 },
       pitch: 0, bearing: 0, duration: 700, maxZoom: 16
     });
   }
@@ -467,6 +467,9 @@
       drawVoice();
     });
     document.addEventListener('pointerdown', unlockVoice, { once: true });
+    // Swiping down on the buttons goes back to the speedometer. Swiping on the
+    // map still moves the map, and typing in the search box is left alone.
+    RD.swipe.listen({ way: 'down', url: './', allowed: (el) => Boolean(el.closest('.rail')) });
   }
 
   async function start() {

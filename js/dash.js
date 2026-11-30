@@ -556,10 +556,10 @@
   buildTape();
   RD.faces.init($('speedDial'));
   wireSwipe();
-  // Swiping up opens the ride map. It never starts on the press-and-hold
+  // Swiping up opens Navigate. It never starts on the press-and-hold
   // controls or inside a pop-up.
-  RD.swipe.listen({ way: 'up', url: 'map.html', allowed: (el) => !el.closest('dialog, #endBtn, [data-reset]') });
-  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' && !e.target.closest('input, dialog')) location.assign('map.html'); });
+  RD.swipe.listen({ way: 'up', url: 'nav.html', allowed: (el) => !el.closest('dialog, #endBtn, [data-reset]') });
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' && !e.target.closest('input, dialog')) location.assign('nav.html'); });
   // Painted and metal faces have their own day and night versions.
   document.addEventListener('themechange', () => { RD.faces.render(); drawAll(); });
   labelButtons();
