@@ -389,7 +389,21 @@
 
   // ---------- GPS and recording ----------
 
+  // The speedometer's Distance reading: this recording's miles, counted from the
+  // last press-and-hold reset there. 0.0 when nothing is being recorded.
+  function drawDistance() {
+    const ride = recorder.ride;
+    let since = 0;
+    try {
+      const reset = JSON.parse(RD.prefs.get('trip', 'null'));
+      if (reset && ride && reset.id === ride.id) since = reset.distance;
+    } catch (e) { /* ignore a damaged value */ }
+    const units = RD.units.get();
+    $('dist').textContent = RD.fmt.distance(Math.max(0, (ride ? ride.distance : 0) - since), units);
+  }
+
   function drawRecording() {
+    drawDistance();
     const on = Boolean(recorder.ride);
     $('recordBtn').textContent = on ? '● Recording' : 'Record ride';
     $('recordBtn').disabled = on;
@@ -412,7 +426,7 @@
       guide();
       moveCamera(false);
     },
-    ride() {},
+    ride() { drawDistance(); },
     gpsError(error) {
       if (error.code === 1) note('Location is blocked. Allow it in your phone’s settings, then reload.', 0);
       else if (!here) note('Still looking for GPS. This is quicker outdoors.', 5000);
@@ -467,6 +481,8 @@
       drawVoice();
     });
     document.addEventListener('pointerdown', unlockVoice, { once: true });
+    // The reading may have been reset on the speedometer since this page was shown.
+    window.addEventListener('pageshow', drawDistance);
     // Swiping down on the buttons goes back to the speedometer. Swiping on the
     // map still moves the map, and typing in the search box is left alone.
     RD.swipe.listen({ way: 'down', url: './', allowed: (el) => Boolean(el.closest('.rail')) });

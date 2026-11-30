@@ -53,9 +53,14 @@ body[data-phase="preview"] .speed { display: none; }
 .speed { left: calc(var(--left) + var(--rail) + 8px); bottom: var(--bottom); width: 88px; height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .speed b { font-size: 2.7rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .speed span { font-size: 0.74rem; font-weight: 800; color: var(--muted); }
-.tripbar { left: calc(var(--left) + var(--rail) + 104px); bottom: var(--bottom); display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 16px; min-height: 76px; }
+.tripbar { left: calc(var(--left) + var(--rail) + 200px); bottom: var(--bottom); display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 16px; min-height: 76px; }
 .tripbar b { display: block; font-size: 1.25rem; white-space: nowrap; }
 .tripbar span { display: block; font-size: 0.95rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+.dist { left: calc(var(--left) + var(--rail) + 104px); bottom: var(--bottom); width: 88px; height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.dist b { font-size: 2.1rem; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dist span { font-size: 0.74rem; font-weight: 800; color: var(--muted); }
+body[data-phase="preview"] .dist { display: none; }
 
 .note { position: fixed; z-index: 8; left: 50%; bottom: calc(var(--bottom) + 88px); transform: translateX(-50%); width: max-content; max-width: min(520px, calc(100vw - 24px)); margin: 0; padding: 10px 15px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 0.9rem; }
 
@@ -72,7 +77,7 @@ body[data-phase="preview"] .speed { display: none; }
 /* While previewing a route nothing is along the top, so the credit goes there. */
 body[data-phase="preview"] .maplibregl-ctrl-bottom-right { top: var(--top); bottom: auto; }
 /* Narrow sideways screens: keep the map credit above the trip bar. */
-@media (orientation: landscape) and (max-width: 760px) {
+@media (orientation: landscape) and (max-width: 960px) {
   body[data-phase="riding"] .maplibregl-ctrl-bottom-right, body[data-phase="arrived"] .maplibregl-ctrl-bottom-right { bottom: calc(var(--bottom) + 84px); }
 }
 
@@ -89,7 +94,18 @@ html[data-leave="down"] body { opacity: 0; transition: opacity 0.16s ease-in; }
   /* Upright: the buttons sit low on the left, so panels use the full width. */
   .turn, .search { left: var(--left); right: var(--right); max-width: none; }
   .speed { left: var(--left); }
-  .tripbar { left: calc(var(--left) + 96px); }
+  .dist { left: calc(var(--left) + 96px); }
+  /* Upright there isn't room for all three in a row, so the trip bar goes above. */
+  .tripbar { left: var(--left); bottom: calc(var(--bottom) + 84px); }
+  body:is([data-phase="riding"], [data-phase="arrived"]) .rail { bottom: calc(var(--bottom) + 204px); }
+  /* Small upright phones: tighter buttons so they stay below the directions. */
+  @media (max-height: 720px) {
+    body:is([data-phase="riding"], [data-phase="arrived"]) .rail { gap: 4px; }
+    body:is([data-phase="riding"], [data-phase="arrived"]) .rail .btn { min-height: 38px; padding-block: 2px; }
+    body:is([data-phase="riding"], [data-phase="arrived"]) .rail .swipe-hint { display: none; }
+  }
+  .navpage:is([data-phase="riding"], [data-phase="arrived"]) .maplibregl-ctrl-bottom-right { bottom: calc(var(--bottom) + 166px); }
+  body:is([data-phase="riding"], [data-phase="arrived"]) .note { bottom: calc(var(--bottom) + 172px); }
   .preview { left: var(--left); width: calc(100vw - var(--left) - var(--right)); }
   /* Search results stop above the buttons. */
   .search { max-height: max(170px, calc(100dvh - 500px - env(safe-area-inset-bottom, 0px))); }
