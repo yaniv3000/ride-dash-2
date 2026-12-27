@@ -1,9 +1,10 @@
-// Navigate page: destination search, route preview, a rider's-eye view that
-// turns with you, spoken directions and automatic rerouting.
+// Navigate page: destination search with added stops, route preview, a rider's-eye
+// view that turns with you, spoken directions and automatic rerouting.
 (() => {
   const $ = (id) => document.getElementById(id);
   const MPH = 2.2369362921;
   const MOVING_MPH = 5; // above this the search is locked
+  const MAX_PLACES = 6; // five stops and the destination
   const STYLES = {
     day: 'https://tiles.openfreemap.org/styles/liberty',
     night: 'https://tiles.openfreemap.org/styles/dark'
@@ -11,11 +12,16 @@
 
   let map = null;
   let me = null;        // rider marker
-  let pin = null;       // destination marker
+  let pins = [];        // stop and destination markers
   let here = null;      // latest GPS reading
   let facing = null;    // last good heading
-  let dest = null;
+  let plan = [];        // the places the route was built for; the last is the destination
+  let leg = 0;          // which part of the route we're on (stops already reached)
   let route = null;
+  let backup = null;    // set while changing a route mid-ride, to go back to
+  let changed = false;  // whether that change has altered anything
+  let busy = false;     // working out a changed route
+  let avoidHighways = RD.prefs.get('nav-avoid-highways', 'no') === 'yes';
   let phase = 'search'; // search | preview | riding | arrived
   let follow = true;
   let lastIndex = 0;
@@ -157,11 +163,109 @@
     if (!map || !route) return;
     setFollow(false);
     const bounds = route.coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(route.coords[0], route.coords[0]));
-    const wide = $('navmap').clientWidth > $('navmap').clientHeight;
-    map.fitBounds(bounds, {
-      padding: wide ? { top: 40, bottom: 90, left: 150, right: 60 } : { top: 100, bottom: 230, left: 130, right: 30 },
-      pitch: 0, bearing: 0, duration: 700, maxZoom: 16
+    const width = $('navmap').clientWidth;
+    const height = $('navmap').clientHeight;
+    const wide = width > height;
+    let padding = wide ? { top: 40, bottom: 90, left: 150, right: 60 } : { top: 100, bottom: 230, left: 130, right: 30 };
+    if (phase === 'preview') {
+      const panel = $('preview').getBoundingClientRect();
+      padding = wide
+        ? { top: 40, bottom: 40, left: Math.min(Math.round(panel.right) + 30, width - 200), right: 40 }
+        : { top: 60, bottom: Math.min(Math.round(height - panel.top) + 30, height - 160), left: 30, right: 30 };
+    }
+    map.fitBounds(bounds, { padding, pitch: 0, bearing: 0, duration: 700, maxZoom: 16 });
+  }
+
+  // ---------- The plan ----------
+
+  const remaining = () => plan.slice(leg);
+
+  // Remembered so another page, or a reload, can carry on with the same route.
+  function save() {
+    RD.prefs.set('nav-dest', JSON.stringify(remaining()));
+  }
+
+  function savedPlan() {
+    let value = null;
+    try { value = JSON.parse(RD.prefs.get('nav-dest', '') || 'null'); } catch (e) { return []; }
+    // Earlier versions saved just the one destination.
+    const list = Array.isArray(value) ? value : [value];
+    return list.every((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) ? list.slice(0, MAX_PLACES) : [];
+  }
+
+  function drawPins() {
+    for (const p of pins) p.remove();
+    pins = [];
+    if (!map || !route) return;
+    const places = remaining();
+    places.forEach((place, i) => {
+      const last = i === places.length - 1;
+      const element = last
+        ? marker('dest-mark', '<svg viewBox="0 0 32 42"><path d="M16 1a15 15 0 0 1 15 15c0 11-15 25-15 25S1 27 1 16A15 15 0 0 1 16 1Z"/><circle cx="16" cy="16" r="6"/></svg>')
+        : marker('stop-mark', String(i + 1));
+      pins.push(new maplibregl.Marker({ element, anchor: last ? 'bottom' : 'center' }).setLngLat([place.lon, place.lat]).addTo(map));
     });
+  }
+
+  // The list of stops in the preview.
+  function drawPlaces() {
+    const places = remaining();
+    const locked = busy || movingFast();
+    const control = (text, label, action) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn';
+      button.textContent = text;
+      button.setAttribute('aria-label', label);
+      button.disabled = locked;
+      button.addEventListener('click', () => { if (!busy && !movingFast()) action(); });
+      return button;
+    };
+    $('places').replaceChildren(...places.map((place, i) => {
+      const item = document.createElement('li');
+      const tag = document.createElement('b');
+      tag.textContent = i === places.length - 1 ? 'End' : String(i + 1);
+      const name = document.createElement('span');
+      name.textContent = place.name;
+      item.append(tag, name);
+      if (i > 0) {
+        item.append(control('\u2191', `Move ${place.name} earlier`, () => {
+          const next = places.slice();
+          next.splice(i - 1, 2, next[i], next[i - 1]);
+          setPlan(next);
+        }));
+      }
+      if (places.length > 1) {
+        item.append(control('\u2715', `Remove ${place.name}`, () => setPlan(places.filter((p, k) => k !== i))));
+      }
+      return item;
+    }));
+    $('addStopBtn').disabled = locked || places.length >= MAX_PLACES;
+    $('addStopBtn').textContent = places.length >= MAX_PLACES ? 'Stop limit reached' : '+ Add stop';
+    for (const box of document.querySelectorAll('.avoid input')) {
+      box.checked = avoidHighways;
+      box.disabled = busy || movingFast();
+    }
+  }
+
+  function drawSummary() {
+    if (!route) return;
+    // Mid-ride, only what's still ahead counts.
+    let done = 0;
+    if (backup && !changed && here) {
+      done = RD.route.locate(route, here, lastIndex, legStart(), route.ends[leg]).along;
+    }
+    const left = Math.max(0, route.metres - done);
+    const seconds = route.metres ? route.seconds * left / route.metres : 0;
+    const stops = remaining().length - 1;
+    $('previewInfo').textContent = [
+      `${miles(left)} mi`, duration(seconds), `arrive ${RD.fmt.clock(Date.now() + seconds * 1000)}`
+    ].join(' \u00b7 ');
+    const notes = [];
+    if (avoidHighways && route.highway) notes.push('Some highway couldn\u2019t be avoided.');
+    notes.push(stops ? 'Times don\u2019t include traffic or time at stops.' : 'Times don\u2019t include traffic or road closures.');
+    $('previewNote').textContent = notes.join(' ');
+    $('previewNote').classList.toggle('warned', avoidHighways && route.highway);
   }
 
   // ---------- Screens ----------
@@ -173,21 +277,85 @@
     $('preview').hidden = next !== 'preview';
     $('turn').hidden = next !== 'riding' && next !== 'arrived';
     $('tripbar').hidden = next !== 'riding' && next !== 'arrived';
+    $('editBtn').hidden = next !== 'riding';
     $('overviewBtn').hidden = !route || next === 'search';
+    const adding = next === 'search' && Boolean(route);
+    $('backBtn').hidden = !adding;
+    $('query').placeholder = adding ? 'Add a stop' : 'Where to?';
+    $('query').setAttribute('aria-label', adding ? 'Stop to add' : 'Destination');
+    if (next === 'preview') {
+      $('cancelBtn').textContent = backup ? 'Back to ride' : 'Cancel';
+      $('goBtn').textContent = backup ? 'Resume' : 'Go';
+      drawPlaces();
+      drawSummary();
+    }
+  }
+
+  function clearSearch() {
+    $('query').value = '';
+    $('results').replaceChildren();
   }
 
   function clearRoute() {
     ticket += 1;
     route = null;
-    dest = null;
-    if (pin) pin.remove();
+    plan = [];
+    leg = 0;
+    backup = null;
+    changed = false;
+    busy = false;
+    drawPins();
     drawRoute();
+    clearSearch();
     RD.prefs.set('nav-dest', '');
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     show('search');
     setFollow(true);
   }
 
+  // Changing stops or road choice during a ride. Directions pause while stopped.
+  function startEdit() {
+    if (phase !== 'riding' || movingFast()) return;
+    ticket += 1; // drops any reroute still on its way
+    backup = { plan, route, leg, lastIndex, avoidHighways };
+    changed = false;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    show('preview');
+    overview();
+  }
+
+  function cancelEdit(message) {
+    if (!backup) return;
+    ticket += 1;
+    busy = false;
+    ({ plan, route, leg, lastIndex } = backup);
+    setAvoid(backup.avoidHighways);
+    backup = null;
+    changed = false;
+    offCount = 0;
+    clearSearch();
+    drawRoute();
+    drawPins();
+    show('riding');
+    setFollow(true);
+    note(message || '', 4000);
+    guide();
+  }
+
+  function backToPreview() {
+    ticket += 1;
+    busy = false;
+    clearSearch();
+    note('');
+    show('preview');
+    overview();
+  }
+
+  function setAvoid(on) {
+    avoidHighways = on;
+    RD.prefs.set('nav-avoid-highways', on ? 'yes' : 'no');
+    for (const box of document.querySelectorAll('.avoid input')) box.checked = on;
+  }
   // ---------- Searching ----------
 
   const movingFast = () => Boolean(here && (here.speed || 0) * MPH > MOVING_MPH);
@@ -199,6 +367,10 @@
     $('results').classList.toggle('locked', locked);
     $('lockNote').hidden = !locked;
     if (locked) $('query').blur();
+    for (const button of $('places').querySelectorAll('button')) button.disabled = locked || busy;
+    $('addStopBtn').disabled = locked || busy || remaining().length >= MAX_PLACES;
+    for (const box of document.querySelectorAll('.avoid input')) box.disabled = locked || busy;
+    $('editBtn').disabled = locked;
   }
 
   async function runSearch(event) {
@@ -219,7 +391,7 @@
         const detail = document.createElement('span');
         detail.textContent = [place.detail, here ? `${miles(RD.geo.distance(here, place))} mi away` : ''].filter(Boolean).join(' · ');
         button.append(title, detail);
-        button.addEventListener('click', () => { if (!movingFast()) choose(place); });
+        button.addEventListener('click', () => { if (!movingFast()) pick(place); });
         const item = document.createElement('li');
         item.append(button);
         return item;
@@ -231,76 +403,119 @@
 
   // ---------- Routing ----------
 
-  function adopt(found) {
+  const legStart = () => (leg ? route.ends[leg - 1] : 0);
+  const findRoute = (places, heading) => RD.route.find(here, places, heading, { avoidHighways });
+
+  function adopt(found, places) {
+    plan = places;
     route = found;
+    leg = 0;
     lastIndex = 0;
     offCount = 0;
     spoken.clear();
     routedAt = Date.now();
+    // A stop is announced by name, not as the end of the ride.
+    for (const step of route.steps) {
+      if (step.stop == null) continue;
+      const name = plan[step.stop - 1].name;
+      step.instruction = `Stop: ${name}`;
+      step.verbal_pre_transition_instruction = `Your stop, ${name}, is here.`;
+      step.verbal_transition_alert_instruction = `you\u2019ll reach your stop, ${name}.`;
+    }
     drawRoute();
+    drawPins();
   }
 
-  function placePin() {
-    if (!map) return;
-    if (!pin) pin = new maplibregl.Marker({ element: marker('dest-mark', '<svg viewBox="0 0 32 42"><path d="M16 1a15 15 0 0 1 15 15c0 11-15 25-15 25S1 27 1 16A15 15 0 0 1 16 1Z"/><circle cx="16" cy="16" r="6"/></svg>'), anchor: 'bottom' });
-    pin.setLngLat([dest.lon, dest.lat]).addTo(map);
-  }
-
-  async function choose(place) {
-    if (!here) { note('Waiting for your location. Try again in a moment.'); return; }
+  // Works out a route for a new list of places and shows it for checking.
+  // Nothing changes unless a route is found.
+  async function setPlan(places) {
+    if (!here) { note('Waiting for your location. Try again in a moment.'); return false; }
     const mine = ++ticket;
-    dest = place;
-    note('Finding a route…', 0);
+    busy = true;
+    drawLock();
+    note('Finding a route\u2026', 0);
     try {
-      const found = await RD.route.find(here, place, null);
-      if (mine !== ticket) return;
-      adopt(found);
+      const found = await findRoute(places, null);
+      if (mine !== ticket) return false;
+      busy = false;
+      adopt(found, places);
+      if (backup) changed = true;
+      clearSearch();
       note('');
-      placePin();
-      $('previewName').textContent = place.name;
-      $('previewInfo').textContent = `${miles(found.metres)} mi · ${duration(found.seconds)} · arrive ${RD.fmt.clock(Date.now() + found.seconds * 1000)}`;
-      $('previewNote').textContent = 'Times don’t include traffic or road closures.';
       show('preview');
       overview();
+      return true;
     } catch (err) {
-      if (mine === ticket) note(err.message, 9000);
+      if (mine === ticket) {
+        busy = false;
+        note(err.message, 9000);
+        drawLock();
+      }
+      return false;
+    }
+  }
+
+  // A search result: the destination, or a stop to add before it.
+  function pick(place) {
+    if (busy) return;
+    if (!route) { setPlan([place]); return; }
+    const places = remaining();
+    places.splice(places.length - 1, 0, place);
+    setPlan(places);
+  }
+
+  async function toggleAvoid(event) {
+    const before = avoidHighways;
+    setAvoid(event.target.checked);
+    if (!route) return;
+    // With a route on screen, work it out again; put the box back if that fails.
+    const was = phase;
+    const mine = ticket + 1;
+    const done = await setPlan(remaining());
+    if (!done && mine === ticket) {
+      setAvoid(before);
+      if (was === 'preview') drawSummary();
     }
   }
 
   function go() {
-    if (!route) return;
+    if (!route || busy) return;
     unlockVoice();
-    RD.prefs.set('nav-dest', JSON.stringify(dest));
+    const resuming = Boolean(backup) && !changed;
+    backup = null;
+    changed = false;
+    save();
     if (facing == null || (here && here.held)) {
       // Not moving yet: look the way the route sets off.
-      facing = route.steps[0].bearing_after != null ? route.steps[0].bearing_after : facing;
+      if (!resuming && route.steps[0].bearing_after != null) facing = route.steps[0].bearing_after;
     }
+    note('');
     show('riding');
     setFollow(true);
-    speak(route.steps[0].verbal_pre_transition_instruction || route.steps[0].instruction);
+    if (!resuming) speak(route.steps[0].verbal_pre_transition_instruction || route.steps[0].instruction);
     if (here) guide();
   }
 
   async function reroute() {
-    if (routing || !dest || !here) return;
+    if (routing || !plan.length || !here) return;
     routing = true;
     routedAt = Date.now();
     const mine = ticket;
-    note('Finding a new route…', 0);
+    const places = remaining(); // stops already reached aren't visited again
+    note('Finding a new route\u2026', 0);
     speak('Rerouting.');
     try {
-      const found = await RD.route.find(here, dest, here.held ? null : here.heading);
+      const found = await findRoute(places, here.held ? null : here.heading);
       if (mine !== ticket) return;
-      adopt(found);
+      adopt(found, places);
       note('New route.', 2500);
       guide();
     } catch (err) {
-      note(`Couldn’t reroute. ${err.message}`, 6000);
+      if (mine === ticket) note(`Couldn\u2019t reroute. ${err.message}`, 6000);
     } finally {
       routing = false;
     }
   }
-
   // ---------- Guidance ----------
 
   // Which way the arrow points for each kind of turn, in degrees.
@@ -332,10 +547,37 @@
     $('turnIcon').innerHTML = drawing;
   }
 
+  // Ticks off a stop and carries straight on to the next place.
+  function reachStop() {
+    const name = plan[leg].name;
+    ticket += 1; // a reroute still on its way would lead back to this stop
+    lastIndex = route.ends[leg];
+    leg += 1;
+    offCount = 0;
+    save();
+    drawPins();
+    note(`Stop reached: ${name}. Next: ${plan[leg].name}.`, 7000);
+    const onward = route.departs[leg];
+    speak(`You have reached your stop, ${name}. ${onward ? onward.verbal_pre_transition_instruction || onward.instruction : ''}`);
+    guide();
+  }
+
   function guide() {
     if (phase !== 'riding' || !route || !here) return;
-    const spot = RD.route.locate(route, here, lastIndex);
+    const spot = RD.route.locate(route, here, lastIndex, legStart(), route.ends[leg]);
     const accurate = here.acc <= 50;
+    const finalLeg = leg === route.ends.length - 1;
+
+    if (!finalLeg && accurate) {
+      const index = route.ends[leg];
+      const point = route.coords[index];
+      const ahead = route.along[index] - spot.along;
+      const close = RD.geo.distance(here, { lon: point[0], lat: point[1] }) < 40;
+      if ((spot.off < 60 && ahead < 40) || (close && ahead < 150)) {
+        reachStop();
+        return;
+      }
+    }
 
     // Off the route for three readings in a row while moving: find a new one.
     if (accurate && spot.off > Math.max(55, here.acc * 1.5)) {
@@ -348,14 +590,15 @@
 
     const end = route.coords[route.coords.length - 1];
     const left = Math.max(0, route.metres - spot.along);
-    if (accurate && spot.off < 60 && (left < 35 || RD.geo.distance(here, { lon: end[0], lat: end[1] }) < 30)) {
+    if (finalLeg && accurate && spot.off < 60 && (left < 35 || RD.geo.distance(here, { lon: end[0], lat: end[1] }) < 30)) {
       show('arrived');
       drawTurnIcon(4);
       $('turnDistance').textContent = 'Arrived';
-      $('turnText').textContent = dest.name;
+      const name = plan[plan.length - 1].name;
+      $('turnText').textContent = name;
       $('tripArrive').textContent = 'You’re here';
       $('tripRest').textContent = '';
-      speak(`You have arrived at ${dest.name}.`);
+      speak(`You have arrived at ${name}.`);
       RD.prefs.set('nav-dest', '');
       return;
     }
@@ -367,7 +610,8 @@
 
     const seconds = route.metres ? route.seconds * left / route.metres : 0;
     $('tripArrive').textContent = `Arrive ${RD.fmt.clock(Date.now() + seconds * 1000)}`;
-    $('tripRest').textContent = `${duration(seconds)} · ${miles(left)} mi`;
+    const stops = route.ends.length - 1 - leg;
+    $('tripRest').textContent = `${duration(seconds)} · ${miles(left)} mi${stops ? ` · ${stops} ${stops === 1 ? 'stop' : 'stops'}` : ''}`;
 
     // A heads-up half a mile out on longer stretches, then the turn itself.
     const speed = here.speed || 0;
@@ -423,6 +667,8 @@
       }
       if (first && map && phase !== 'preview') map.jumpTo({ center: [fix.lon, fix.lat], zoom: 14.5 });
       drawLock();
+      // Riding off with the stop list open would leave no directions.
+      if (backup && movingFast()) cancelEdit('Moving again: back to your route.');
       guide();
       moveCamera(false);
     },
@@ -467,7 +713,20 @@
   function wire() {
     $('searchForm').addEventListener('submit', runSearch);
     $('goBtn').addEventListener('click', go);
-    $('cancelBtn').addEventListener('click', clearRoute);
+    $('cancelBtn').addEventListener('click', () => { if (backup) cancelEdit(); else clearRoute(); });
+    $('editBtn').addEventListener('click', startEdit);
+    $('backBtn').addEventListener('click', backToPreview);
+    $('addStopBtn').addEventListener('click', () => {
+      if (busy || movingFast()) return;
+      clearSearch();
+      note('');
+      show('search');
+      $('query').focus(); // inside the tap, so the iPhone keyboard opens
+    });
+    for (const box of document.querySelectorAll('.avoid input')) {
+      box.checked = avoidHighways;
+      box.addEventListener('change', toggleAvoid);
+    }
     $('endBtn').addEventListener('click', clearRoute);
     $('overviewBtn').addEventListener('click', overview);
     $('centerBtn').addEventListener('click', () => setFollow(true));
@@ -495,22 +754,19 @@
     setupMap();
     await startGps();
 
-    // Coming back from another page carries on to the same place.
-    let saved = null;
-    try { saved = JSON.parse(RD.prefs.get('nav-dest', '') || 'null'); } catch (e) { saved = null; }
-    if (!saved || !Number.isFinite(saved.lat)) return;
-    note(`Waiting for GPS to continue to ${saved.name}…`, 0);
+    // Coming back from another page carries on to the same places.
+    const saved = savedPlan();
+    if (!saved.length) return;
+    note(`Waiting for GPS to continue to ${saved[saved.length - 1].name}\u2026`, 0);
     const wait = setInterval(async () => {
       if (!here || phase !== 'search') {
         if (phase !== 'search') clearInterval(wait);
         return;
       }
       clearInterval(wait);
-      await choose(saved);
-      if (route) go();
+      if (await setPlan(saved)) go();
     }, 700);
   }
-
 
   start();
 })();

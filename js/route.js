@@ -76,37 +76,57 @@ RD.route = (() => {
 
   const at = (c) => ({ lon: c[0], lat: c[1] });
 
-  // Turns the router's reply into what the screen needs.
+  // Turns the router's reply into what the screen needs. With stops there is one
+  // leg per place; they're joined into a single line, remembering where each ends.
   function build(trip) {
-    const leg = trip && trip.legs && trip.legs[0];
-    if (!leg) throw new Error('No route was found.');
-    const coords = decode(leg.shape);
-    if (coords.length < 2) throw new Error('No route was found.');
+    const legs = (trip && trip.legs) || [];
+    if (!legs.length) throw new Error('No route was found.');
+    const coords = [];
+    const steps = [];
+    const ends = [];    // where on the line each leg finishes
+    const departs = []; // each leg's opening instruction, said when leaving a stop
+    legs.forEach((leg, n) => {
+      const shape = decode(leg.shape);
+      if (shape.length < 2) throw new Error('No route was found.');
+      const offset = n ? coords.length - 1 : 0;
+      for (let i = n ? 1 : 0; i < shape.length; i++) coords.push(shape[i]);
+      ends.push(coords.length - 1);
+      leg.maneuvers.forEach((m, i) => {
+        const step = Object.assign({}, m, { begin_shape_index: m.begin_shape_index + offset });
+        if (n && i === 0) { departs[n] = step; return; }
+        if (n < legs.length - 1 && i === leg.maneuvers.length - 1) step.stop = n + 1;
+        steps.push(step);
+      });
+    });
     const along = [0];
     for (let i = 1; i < coords.length; i++) along.push(along[i - 1] + RD.geo.distance(at(coords[i - 1]), at(coords[i])));
     return {
-      coords, along,
+      coords, along, ends, departs, steps,
       metres: along[along.length - 1],
       seconds: trip.summary.time,
-      steps: leg.maneuvers
+      highway: Boolean(trip.summary.has_highway)
     };
   }
 
-  async function find(from, to, heading) {
+  // places: any stops in order, then the destination.
+  async function find(from, places, heading, options) {
     const start = { lat: from.lat, lon: from.lon };
     // Telling the router which way you're facing avoids instant U-turns.
     if (heading != null) { start.heading = Math.round(heading); start.heading_tolerance = 60; }
     const request = {
-      locations: [start, { lat: to.lat, lon: to.lon }],
+      locations: [start, ...places.map((p) => ({ lat: p.lat, lon: p.lon }))],
       costing: 'motorcycle', units: 'miles', language: 'en-US'
     };
+    // A strong preference, not a ban: highway is still used if there's no sensible way round.
+    if (options && options.avoidHighways) request.costing_options = { motorcycle: { use_highways: 0 } };
     const body = await getJson(`${ROUTER}?json=${encodeURIComponent(JSON.stringify(request))}`);
     return build(body.trip);
   }
 
   // Where on the route is this position? Looks near the last spot first, so a
-  // road that doubles back doesn't make the guidance jump ahead.
-  function locate(route, here, lastIndex) {
+  // road that doubles back doesn't make the guidance jump ahead. It stays within
+  // the current leg (floor to ceiling), so it can't skip past a stop.
+  function locate(route, here, lastIndex, floor, ceiling) {
     const metresPerDegree = 111320;
     const shrink = Math.cos(here.lat * Math.PI / 180);
     const scan = (from, to) => {
@@ -126,9 +146,11 @@ RD.route = (() => {
       return best;
     };
     const last = route.coords.length - 1;
-    const close = scan(Math.max(0, lastIndex - 5), Math.min(last, lastIndex + 150));
+    const low = Math.min(floor || 0, last - 1);
+    const high = Math.max(low + 1, ceiling == null ? last : ceiling);
+    const close = scan(Math.max(low, lastIndex - 5), Math.min(high, lastIndex + 150));
     if (close && close.off <= 60) return close;
-    return scan(0, last);
+    return scan(low, high);
   }
 
   // The next turn that's still ahead.

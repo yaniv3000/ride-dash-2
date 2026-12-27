@@ -28,16 +28,22 @@
 
 <section class="search card" id="search">
   <form id="searchForm" role="search">
+    <button type="button" class="btn" id="backBtn" hidden>Back</button>
     <input type="search" id="query" placeholder="Where to?" aria-label="Destination" autocomplete="off" enterkeyhint="search">
     <button type="submit" class="btn primary" id="searchBtn">Search</button>
   </form>
-  <p class="lock-note" id="lockNote" hidden>Stop to change the destination.</p>
+  <label class="avoid"><input type="checkbox"> Avoid highways</label>
+  <p class="lock-note" id="lockNote" hidden>Stop to change the route.</p>
   <ul id="results"></ul>
 </section>
 
 <section class="preview card" id="preview" hidden>
-  <h2 id="previewName"></h2>
   <p id="previewInfo"></p>
+  <ol id="places" aria-label="Stops and destination"></ol>
+  <div class="options">
+    <button type="button" class="btn" id="addStopBtn">+ Add stop</button>
+    <label class="avoid"><input type="checkbox"> Avoid highways</label>
+  </div>
   <p class="small" id="previewNote"></p>
   <div class="row">
     <button type="button" class="btn" id="cancelBtn">Cancel</button>
@@ -60,6 +66,7 @@
 
 <section class="tripbar card" id="tripbar" hidden>
   <div><b id="tripArrive"></b><span id="tripRest"></span></div>
+  <button type="button" class="btn" id="editBtn" aria-label="Edit stops and road choice">Edit</button>
   <button type="button" class="btn danger" id="endBtn">End route</button>
 </section>
 

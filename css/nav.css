@@ -23,8 +23,8 @@
 /* Destination search */
 .search { top: var(--top); left: calc(var(--left) + var(--rail) + 8px); right: var(--right); max-width: 480px; max-height: calc(100dvh - var(--top) - var(--bottom) - 84px); display: flex; flex-direction: column; padding: 8px; }
 .search form { display: flex; gap: 6px; }
-.search input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-family: inherit; font-size: 17px; }
-.search input:disabled, .search .btn:disabled { opacity: 0.45; }
+.search input[type="search"] { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-family: inherit; font-size: 17px; }
+.search input[type="search"]:disabled, .search .btn:disabled { opacity: 0.45; }
 .lock-note { margin: 6px 4px 0; font-size: 0.82rem; font-weight: 700; color: var(--warn); }
 #results { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
 #results:not(:empty) { margin-top: 6px; }
@@ -35,11 +35,30 @@
 
 /* Route preview */
 .preview { left: calc(var(--left) + var(--rail) + 8px); bottom: var(--bottom); width: min(430px, calc(100vw - var(--left) - var(--right) - var(--rail) - 8px)); z-index: 7; padding: 12px 14px; }
-.preview h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
-.preview p { margin: 2px 0 0; font-weight: 700; }
-.preview .small { font-weight: 400; font-size: 0.78rem; color: var(--muted); }
-.row { display: flex; gap: 8px; margin-top: 10px; }
+.preview { display: flex; flex-direction: column; max-height: calc(100dvh - var(--top) - var(--bottom)); }
+.preview[hidden] { display: none; }
+.preview p { margin: 0; font-weight: 700; }
+.preview .small { margin-top: 4px; font-weight: 400; font-size: 0.78rem; color: var(--muted); }
+.preview .small.warned { color: var(--warn); font-weight: 700; }
+
+/* Stops and destination, in riding order. Scrolls if it's too tall. */
+#places { list-style: none; margin: 6px 0 0; padding: 0 6px 0 0;overflow-y: auto; min-height: 46px; flex: 0 1 auto; }
+#places li { display: flex; align-items: center; gap: 6px; min-height: 46px; border-top: 1px solid var(--line); }
+#places li > b { flex: none; width: 34px; height: 24px; border-radius: 12px; display: grid; place-items: center; background: var(--ink); color: var(--bg); font-size: 0.74rem; }
+#places li > span { flex: 1; min-width: 0; font-weight: 700; line-height: 1.2; max-height: 2.4em; overflow: hidden; overflow-wrap: anywhere; }
+#places .btn { flex: none; width: 44px; min-height: 40px; padding: 0; font-size: 1.05rem; }
+.options { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.options .btn { min-height: 44px; padding: 6px 14px; }
+.avoid { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+.avoid input { width: 22px; height: 22px; margin: 0; accent-color: #1468d8; }
+.search .avoid { padding: 0 4px; }
+.search:has(#results:not(:empty)) .avoid { display: none; }
+.preview .btn:disabled, .tripbar .btn:disabled, .avoid:has(input:disabled) { opacity: 0.45; }
+.row { display: flex; gap: 8px; margin-top: 8px; flex: none; }
 .row .btn { flex: 1; min-height: 48px; font-size: 1.05rem; }
+.preview > p, .options { flex: none; }
+/* While checking a route, messages go at the top, clear of its buttons. */
+body[data-phase="preview"] .note { top: var(--top); bottom: auto; }
 body[data-phase="preview"] .speed { display: none; }
 
 /* Buttons down the right side */
@@ -53,7 +72,8 @@ body[data-phase="preview"] .speed { display: none; }
 .speed { left: calc(var(--left) + var(--rail) + 8px); bottom: var(--bottom); width: 88px; height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .speed b { font-size: 2.7rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .speed span { font-size: 0.74rem; font-weight: 800; color: var(--muted); }
-.tripbar { left: calc(var(--left) + var(--rail) + 200px); bottom: var(--bottom); display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 16px; min-height: 76px; }
+.tripbar > div { margin-right: 8px; }
+.tripbar { left: calc(var(--left) + var(--rail) + 200px); bottom: var(--bottom); display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 16px; min-height: 76px; }
 .tripbar b { display: block; font-size: 1.25rem; white-space: nowrap; }
 .tripbar span { display: block; font-size: 0.95rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 
@@ -73,12 +93,26 @@ body[data-phase="preview"] .dist { display: none; }
 .dest-mark svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
 .dest-mark path { fill: #d92c1f; stroke: #fff; stroke-width: 2; }
 .dest-mark circle { fill: #fff; }
+.stop-mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 4px solid #d92c1f; color: #111; font-weight: 800; font-size: 14px; line-height: 1; box-sizing: border-box; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5); }
 .maplibregl-ctrl-attrib { font-size: 10px; color: #222; }
 /* While previewing a route nothing is along the top, so the credit goes there. */
 body[data-phase="preview"] .maplibregl-ctrl-bottom-right { top: var(--top); bottom: auto; }
 /* Narrow sideways screens: keep the map credit above the trip bar. */
 @media (orientation: landscape) and (max-width: 960px) {
   body[data-phase="riding"] .maplibregl-ctrl-bottom-right, body[data-phase="arrived"] .maplibregl-ctrl-bottom-right { bottom: calc(var(--bottom) + 84px); }
+}
+
+/* Sideways, the stop list stops short of the map credit along the top. */
+@media (orientation: landscape) and (max-width: 960px) {
+  .preview { max-height: calc(100dvh - var(--top) - var(--bottom) - 36px); }
+}
+/* The narrowest sideways screens: the arrival bar takes only what's left. */
+@media (orientation: landscape) and (max-width: 760px) {
+  .tripbar { right: var(--right); gap: 6px; padding-inline: 10px 8px; }
+  .tripbar > div { margin-right: auto; min-width: 0; }
+  .tripbar span { white-space: normal; font-size: 0.82rem; line-height: 1.2; }
+  .tripbar b { font-size: 1.05rem; }
+  .tripbar .btn { padding-inline: 9px; }
 }
 
 /* Phones swipe down on the buttons; the reminder is hidden on big screens. */
@@ -114,8 +148,13 @@ html[data-leave="down"] body { opacity: 0; transition: opacity 0.16s ease-in; }
   .navpage[data-phase="preview"] .maplibregl-ctrl-bottom-right { top: var(--top); bottom: auto; }
   .rail { top: auto; bottom: calc(var(--bottom) + 92px); }
   .rail .btn { font-size: 0.74rem; }
-  .tripbar { right: var(--right); justify-content: space-between; gap: 8px; }
+  .tripbar { right: var(--right); gap: 6px; padding-inline: 12px 8px; }
+  .tripbar > div { margin-right: auto; min-width: 0; }
+  .tripbar .btn { padding-inline: 10px; }
   .preview ~ .rail { bottom: calc(var(--bottom) + 200px); }
+  /* Upright, the stop list needs the room the buttons use. */
+  body[data-phase="preview"] .rail { display: none; }
+  .preview { max-height: min(560px, calc(100dvh - var(--top) - var(--bottom) - 190px)); }
   .tripbar b { font-size: 1.05rem; }
   .tripbar span { font-size: 0.82rem; }
 }
